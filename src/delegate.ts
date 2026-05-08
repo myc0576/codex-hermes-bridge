@@ -12,6 +12,7 @@ export async function startHermesRun(input: StartRunInput) {
     ...run,
     diagnostics: {
       apiBaseUrl: lifecycle.apiBaseUrl,
+      bindHost: config.bindHost,
       cwd: input.cwd,
       cwdVerified: true,
       bridgeOwnedGateway: lifecycle.bridgeOwned,
@@ -79,6 +80,7 @@ export async function delegateToHermes(input: DelegateInput): Promise<DelegateRe
     eventsSummary,
     diagnostics: {
       apiBaseUrl: lifecycle.apiBaseUrl,
+      bindHost: config.bindHost,
       cwd: input.cwd,
       cwdVerified: true,
       bridgeOwnedGateway: lifecycle.bridgeOwned,

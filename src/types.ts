@@ -66,6 +66,7 @@ export interface DelegateResult {
 
 export interface BridgeDiagnostics {
   apiBaseUrl: string;
+  bindHost: string;
   cwd: string;
   cwdVerified: boolean;
   bridgeOwnedGateway: boolean;

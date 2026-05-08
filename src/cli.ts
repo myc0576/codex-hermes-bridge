@@ -51,8 +51,9 @@ Usage:
 Environment:
   HERMES_API_BASE_URL          Defaults to http://127.0.0.1:8642
   HERMES_API_KEY               Overrides the generated local API key
+  HERMES_API_BIND_HOST         Server bind host used for bridge-owned auto-starts, default 127.0.0.1
   HERMES_BRIDGE_PORT           Defaults to 8642
-  HERMES_BRIDGE_AUTO_START     Set to false to disable bridge-owned gateway startup
+  HERMES_BRIDGE_AUTO_START     Set to true to enable bridge-owned gateway startup
   CODEX_HERMES_BRIDGE_HOME     Defaults to ~/.codex-hermes-bridge
 `);
 }

@@ -125,6 +125,7 @@ export function createMcpServer(): McpServer {
       return jsonResult({
         bridge: "ok",
         apiBaseUrl: client.baseUrl,
+        bindHost: config.bindHost,
         apiKey: config.apiKey ? redact(config.apiKey) : "",
         autoStart: config.autoStart,
         hermesVersion,

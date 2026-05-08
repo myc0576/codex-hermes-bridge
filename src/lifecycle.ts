@@ -7,6 +7,7 @@ interface BuildEnvInput {
   cwd: string;
   apiKey: string;
   port: number;
+  bindHost: string;
 }
 
 export interface CwdPolicyInput {
@@ -20,6 +21,7 @@ export interface EnsureHermesApiOptions {
   cwd: string;
   apiKey: string;
   apiBaseUrl: string;
+  bindHost: string;
   port: number;
   autoStart: boolean;
 }
@@ -39,11 +41,12 @@ export function buildHermesGatewayEnv(input: BuildEnvInput): NodeJS.ProcessEnv {
   return {
     ...process.env,
     API_SERVER_ENABLED: "true",
-    API_SERVER_HOST: "127.0.0.1",
+    API_SERVER_HOST: input.bindHost,
     API_SERVER_KEY: input.apiKey,
     API_SERVER_PORT: String(input.port),
     TERMINAL_CWD: input.cwd,
-    HERMES_ACCEPT_HOOKS: "1"
+    HERMES_ACCEPT_HOOKS: "1",
+    HERMES_KANBAN_DISPATCH_IN_GATEWAY: "false"
   };
 }
 
@@ -88,10 +91,14 @@ export async function ensureHermesApi(options: EnsureHermesApiOptions): Promise<
   }
 
   if (!options.autoStart) {
-    throw new Error(`Hermes API is not reachable at ${client.baseUrl}, and HERMES_BRIDGE_AUTO_START=false.`);
+    throw new Error(
+      `Hermes API is not reachable at ${client.baseUrl}, and bridge-owned gateway auto-start is disabled. ` +
+        "Start Hermes API yourself, or set HERMES_BRIDGE_AUTO_START=true after confirming that `hermes gateway run` may also start configured messaging and cron jobs."
+    );
   }
 
-  startHermesGateway({ cwd: options.cwd, apiKey: options.apiKey, port: options.port });
+  assertAutoStartCompatible(options.apiBaseUrl, options.bindHost);
+  startHermesGateway({ cwd: options.cwd, apiKey: options.apiKey, port: options.port, bindHost: options.bindHost });
   await waitForHealth(client);
 
   return {
@@ -101,6 +108,22 @@ export async function ensureHermesApi(options: EnsureHermesApiOptions): Promise<
     ownedCwd: bridgeOwnedCwd,
     health: (await client.health(true)).data
   };
+}
+
+export function assertAutoStartCompatible(apiBaseUrl: string, bindHost: string): void {
+  let host: string;
+  try {
+    host = new URL(apiBaseUrl).hostname;
+  } catch {
+    throw new Error(`HERMES_API_BASE_URL is not a valid URL: ${apiBaseUrl}`);
+  }
+
+  if (normalizeHost(host) !== normalizeHost(bindHost)) {
+    throw new Error(
+      `HERMES_API_BASE_URL host (${host}) does not match auto-start bind host (${bindHost}). ` +
+        "Set HERMES_BRIDGE_AUTO_START=false for an existing remote Hermes API, or align HERMES_API_BIND_HOST and HERMES_API_BASE_URL."
+    );
+  }
 }
 
 function startHermesGateway(input: BuildEnvInput): void {
@@ -123,7 +146,7 @@ function startHermesGateway(input: BuildEnvInput): void {
 }
 
 async function waitForHealth(client: HermesClient): Promise<void> {
-  const deadline = Date.now() + 20_000;
+  const deadline = Date.now() + 60_000;
   let lastError = "";
 
   while (Date.now() < deadline) {
@@ -163,4 +186,8 @@ function samePath(a: string, b: string): boolean {
 
 function normalizePath(value: string): string {
   return path.resolve(value).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+
+function normalizeHost(value: string): string {
+  return value.replace(/^\[/, "").replace(/\]$/, "").toLowerCase();
 }

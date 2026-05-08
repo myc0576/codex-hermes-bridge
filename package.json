@@ -16,7 +16,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "dev": "tsx src/cli.ts",
-    "prepack": "npm run build"
+    "prepublishOnly": "npm run build && npm test && npm run typecheck"
   },
   "keywords": [
     "codex",
